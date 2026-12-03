@@ -1,0 +1,11 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/Auction.Api/Auction.Api.csproj" />
+    <Project Path="src/Auction.Contracts/Auction.Contracts.csproj" />
+    <Project Path="src/Audit.Worker/Audit.Worker.csproj" />
+    <Project Path="src/BidValidation.Service/BidValidation.Service.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/Auction.Tests/Auction.Tests.csproj" />
+  </Folder>
+</Solution>
