@@ -1,0 +1,41 @@
+
+# Môi trường Docker dành riêng cho dự án đấu giá
+
+name: he-thong-dau-gia
+
+services:
+
+  # Cơ sở dữ liệu PostgreSQL
+  postgres:
+    image: postgres:17
+    container_name: dau-gia-postgres
+    restart: unless-stopped
+
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB}
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Can cau hinh mat khau PostgreSQL}
+
+    ports:
+      - "127.0.0.1:${POSTGRES_PORT:-5433}:5432"
+
+    volumes:
+      - du-lieu-postgres:/var/lib/postgresql/data
+
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+    networks:
+      - mang-dau-gia
+
+# Lưu trữ dữ liệu lâu dài
+volumes:
+  du-lieu-postgres:
+
+# Mạng nội bộ dành riêng cho dự án
+networks:
+  mang-dau-gia:
+    driver: bridge
