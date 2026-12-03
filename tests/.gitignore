@@ -1,0 +1,25 @@
+#Ngan Git dua cac file tam, file bien dich va thong tin cau hinh bi mat len GitHub.
+# Visual Studio
+.vs/
+*.user
+*.suo
+
+# .NET
+bin/
+obj/
+TestResults/
+*.log
+
+# Node.js
+node_modules/
+dist/
+
+# Thong tin rieng tu va bi mat
+.env
+.env.*
+!.env.example
+appsettings.Development.json
+
+# He thong
+Thumbs.db
+.DS_Store
