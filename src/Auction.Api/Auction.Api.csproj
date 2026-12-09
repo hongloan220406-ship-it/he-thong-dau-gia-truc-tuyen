@@ -21,4 +21,8 @@
     <ProjectReference Include="..\Auction.Contracts\Auction.Contracts.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <Folder Include="Controllers\" />
+  </ItemGroup>
+
 </Project>

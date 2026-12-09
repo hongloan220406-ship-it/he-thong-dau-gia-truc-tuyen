@@ -2,11 +2,9 @@
 using Auction.Api.Data;
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
+using Auction.Api.Endpoints;
 
 var builder = WebApplication.CreateBuilder(args);
-
-// Đăng ký Controller
-builder.Services.AddControllers();
 
 // Đăng ký OpenAPI
 builder.Services.AddOpenApi();
@@ -36,12 +34,12 @@ builder.Services.AddDbContext<AuctionDbContext>(options =>
 
 var app = builder.Build();
 
-// Các endpoint dành cho môi trường phát triển
+// Đăng ký OpenAPI trong môi trường Development
 if (app.Environment.IsDevelopment())
 {
     app.MapOpenApi();
 
-    // Kiểm tra kết nối cơ sở dữ liệu
+    // Kiểm tra kết nối PostgreSQL
     app.MapGet("/health/database",
         async (AuctionDbContext dbContext) =>
         {
@@ -63,10 +61,19 @@ if (app.Environment.IsDevelopment())
         });
 }
 
-app.UseHttpsRedirection();
+// Endpoint kiểm tra Auction API
+app.MapGet("/", () =>
+{
+    return Results.Ok(new
+    {
+        tenDichVu = "Auction API",
+        trangThai = "Dang hoat dong",
+        phienBan = "1.0"
+    });
+});
 
-app.UseAuthorization();
+// Đăng ký các API đấu giá
+app.MapAuctionEndpoints();
 
-app.MapControllers();
-
+// Khởi chạy ứng dụng
 app.Run();

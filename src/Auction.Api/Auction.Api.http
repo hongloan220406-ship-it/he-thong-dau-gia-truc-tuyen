@@ -1,6 +1,18 @@
+
 @Auction.Api_HostAddress = http://localhost:5278
 
-GET {{Auction.Api_HostAddress}}/weatherforecast/
+### Kiểm tra trạng thái API
+GET {{Auction.Api_HostAddress}}/
 Accept: application/json
 
-###
+### Kiểm tra kết nối PostgreSQL
+GET {{Auction.Api_HostAddress}}/health/database
+Accept: application/json
+
+### Lấy danh sách phiên đấu giá
+GET {{Auction.Api_HostAddress}}/auctions
+Accept: application/json
+
+### Xem tài liệu OpenAPI
+GET {{Auction.Api_HostAddress}}/openapi/v1.json
+Accept: application/json
