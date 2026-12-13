@@ -1,6 +1,7 @@
 using System.Text.Json.Serialization;
 using Auction.Api.Data;
 using Auction.Api.Endpoints;
+using Auction.Contracts.Bidding;
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
 
@@ -14,6 +15,9 @@ builder.Services.ConfigureHttpJsonOptions(options =>
 
 // Đăng ký OpenAPI
 builder.Services.AddOpenApi();
+
+// Đồng hồ hệ thống, tiêm vào để dễ thay thế khi kiểm thử
+builder.Services.AddSingleton(TimeProvider.System);
 
 // Đọc cấu hình PostgreSQL
 var connectionString = builder.Configuration
@@ -36,6 +40,16 @@ connectionBuilder.Password = password;
 builder.Services.AddDbContext<AuctionDbContext>(options =>
 {
     options.UseNpgsql(connectionBuilder.ConnectionString);
+});
+
+// Đăng ký gRPC client gọi Bid Validation Service
+var bidValidationUrl = builder.Configuration["BidValidation:Url"]
+    ?? throw new InvalidOperationException(
+        "Chưa cấu hình BidValidation:Url.");
+
+builder.Services.AddGrpcClient<BidValidator.BidValidatorClient>(options =>
+{
+    options.Address = new Uri(bidValidationUrl);
 });
 
 var app = builder.Build();
@@ -77,5 +91,6 @@ if (app.Environment.IsDevelopment())
 
 // Các endpoint nghiệp vụ
 app.MapAuctionEndpoints();
+app.MapBidEndpoints();
 
 app.Run();

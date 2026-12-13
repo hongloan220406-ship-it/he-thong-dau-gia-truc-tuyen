@@ -10,7 +10,7 @@ namespace Auction.Api.Endpoints;
 public static class AuctionEndpoints
 {
     // Cột trong DB là numeric(18,0) nên cần chặn giá quá lớn
-    private const decimal GiaToiDa = 1_000_000_000_000m;
+    internal const decimal GiaToiDa = 1_000_000_000_000m;
 
     public static IEndpointRouteBuilder MapAuctionEndpoints(
         this IEndpointRouteBuilder app)
