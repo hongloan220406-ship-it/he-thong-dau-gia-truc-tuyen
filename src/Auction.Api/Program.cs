@@ -1,10 +1,16 @@
-
+using System.Text.Json.Serialization;
 using Auction.Api.Data;
+using Auction.Api.Endpoints;
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
-using Auction.Api.Endpoints;
 
 var builder = WebApplication.CreateBuilder(args);
+
+// Trả enum dạng chữ ("DangDienRa") thay vì số (1)
+builder.Services.ConfigureHttpJsonOptions(options =>
+{
+    options.SerializerOptions.Converters.Add(new JsonStringEnumConverter());
+});
 
 // Đăng ký OpenAPI
 builder.Services.AddOpenApi();
@@ -34,12 +40,20 @@ builder.Services.AddDbContext<AuctionDbContext>(options =>
 
 var app = builder.Build();
 
-// Đăng ký OpenAPI trong môi trường Development
+// Các thao tác dành cho môi trường phát triển
 if (app.Environment.IsDevelopment())
 {
     app.MapOpenApi();
 
-    // Kiểm tra kết nối PostgreSQL
+    // Tự áp dụng migration và nạp người dùng mẫu
+    using (var scope = app.Services.CreateScope())
+    {
+        var db = scope.ServiceProvider.GetRequiredService<AuctionDbContext>();
+        await db.Database.MigrateAsync();
+        await DuLieuMau.NapNguoiDungMauAsync(db);
+    }
+
+    // Kiểm tra kết nối cơ sở dữ liệu
     app.MapGet("/health/database",
         async (AuctionDbContext dbContext) =>
         {
@@ -61,19 +75,7 @@ if (app.Environment.IsDevelopment())
         });
 }
 
-// Endpoint kiểm tra Auction API
-app.MapGet("/", () =>
-{
-    return Results.Ok(new
-    {
-        tenDichVu = "Auction API",
-        trangThai = "Dang hoat dong",
-        phienBan = "1.0"
-    });
-});
-
-// Đăng ký các API đấu giá
+// Các endpoint nghiệp vụ
 app.MapAuctionEndpoints();
 
-// Khởi chạy ứng dụng
 app.Run();

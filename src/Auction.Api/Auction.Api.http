@@ -1,18 +1,54 @@
-
 @Auction.Api_HostAddress = http://localhost:5278
+@nguoiBan = 11111111-1111-1111-1111-111111111111
+@phienId = dan-id-phien-vao-day
 
-### Kiểm tra trạng thái API
-GET {{Auction.Api_HostAddress}}/
-Accept: application/json
-
-### Kiểm tra kết nối PostgreSQL
+### 1. Kiểm tra kết nối DB
 GET {{Auction.Api_HostAddress}}/health/database
-Accept: application/json
 
-### Lấy danh sách phiên đấu giá
+### 2. Tạo phiên hợp lệ (mong đợi 201)
+POST {{Auction.Api_HostAddress}}/auctions
+Content-Type: application/json
+X-User-Id: {{nguoiBan}}
+
+{
+  "tenSanPham": "Đồng hồ cơ cổ",
+  "moTa": "Đồng hồ cơ sản xuất năm 1960, còn hoạt động tốt.",
+  "giaKhoiDiem": 5000000,
+  "buocGiaToiThieu": 100000,
+  "thoiGianBatDau": "2026-12-13T00:00:00+07:00",
+  "thoiGianKetThuc": "2027-01-31T20:00:00+07:00"
+}
+
+### 3. Thiếu header đăng nhập (mong đợi 401)
+POST {{Auction.Api_HostAddress}}/auctions
+Content-Type: application/json
+
+{
+  "tenSanPham": "Máy ảnh film",
+  "giaKhoiDiem": 3000000,
+  "buocGiaToiThieu": 50000,
+  "thoiGianBatDau": "2026-12-13T00:00:00+07:00",
+  "thoiGianKetThuc": "2027-01-31T20:00:00+07:00"
+}
+
+### 4. Dữ liệu sai (mong đợi 400 kèm danh sách lỗi)
+POST {{Auction.Api_HostAddress}}/auctions
+Content-Type: application/json
+X-User-Id: {{nguoiBan}}
+
+{
+  "tenSanPham": "",
+  "giaKhoiDiem": -1,
+  "buocGiaToiThieu": 0,
+  "thoiGianBatDau": "2027-02-01T00:00:00+07:00",
+  "thoiGianKetThuc": "2027-01-01T00:00:00+07:00"
+}
+
+### 5. Danh sách tất cả phiên
 GET {{Auction.Api_HostAddress}}/auctions
-Accept: application/json
 
-### Xem tài liệu OpenAPI
-GET {{Auction.Api_HostAddress}}/openapi/v1.json
-Accept: application/json
+### 6. Lọc theo trạng thái
+GET {{Auction.Api_HostAddress}}/auctions?trangThai=DangDienRa
+
+### 7. Chi tiết một phiên (dán id lấy từ bước 2 vào @phienId ở đầu file)
+GET {{Auction.Api_HostAddress}}/auctions/{{phienId}}
