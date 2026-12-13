@@ -1,6 +1,12 @@
 @Auction.Api_HostAddress = http://localhost:5278
 @nguoiBan = 11111111-1111-1111-1111-111111111111
 @phienId = dan-id-phien-vao-day
+@nguoiMua1 = 22222222-2222-2222-2222-222222222222
+@nguoiMua2 = 33333333-3333-3333-3333-333333333333
+@ma1 = aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaa1
+@ma2 = aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaa2
+@ma3 = aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaa3
+@ma4 = aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaa4
 
 ### 1. Kiểm tra kết nối DB
 GET {{Auction.Api_HostAddress}}/health/database
@@ -52,3 +58,85 @@ GET {{Auction.Api_HostAddress}}/auctions?trangThai=DangDienRa
 
 ### 7. Chi tiết một phiên (dán id lấy từ bước 2 vào @phienId ở đầu file)
 GET {{Auction.Api_HostAddress}}/auctions/{{phienId}}
+
+### 8. Trả giá lần 1 (mong đợi 201, giaHienTai 5000000, soLuotTraGia 1)
+POST {{Auction.Api_HostAddress}}/auctions/{{phienId}}/bids
+Content-Type: application/json
+X-User-Id: {{nguoiMua1}}
+
+{
+  "soTien": 5000000,
+  "maYeuCau": "{{ma1}}"
+}
+
+### 9. Gửi lại ĐÚNG yêu cầu trên (mong đợi 200, soLuotTraGia vẫn là 1)
+POST {{Auction.Api_HostAddress}}/auctions/{{phienId}}/bids
+Content-Type: application/json
+X-User-Id: {{nguoiMua1}}
+
+{
+  "soTien": 5000000,
+  "maYeuCau": "{{ma1}}"
+}
+
+### 10. Người tạo phiên tự trả giá (mong đợi 403, reason SelfBidding)
+POST {{Auction.Api_HostAddress}}/auctions/{{phienId}}/bids
+Content-Type: application/json
+X-User-Id: {{nguoiBan}}
+
+{
+  "soTien": 5100000,
+  "maYeuCau": "{{ma4}}"
+}
+
+### 11. Thiếu bước giá (mong đợi 422, minAcceptableAmount 5100000)
+POST {{Auction.Api_HostAddress}}/auctions/{{phienId}}/bids
+Content-Type: application/json
+X-User-Id: {{nguoiMua2}}
+
+{
+  "soTien": 5050000,
+  "maYeuCau": "{{ma2}}"
+}
+
+### 12. Trả giá hợp lệ lần 2 (mong đợi 201, giaHienTai 5100000, soLuotTraGia 2)
+POST {{Auction.Api_HostAddress}}/auctions/{{phienId}}/bids
+Content-Type: application/json
+X-User-Id: {{nguoiMua2}}
+
+{
+  "soTien": 5100000,
+  "maYeuCau": "{{ma3}}"
+}
+
+### 13. Thiếu header đăng nhập (mong đợi 401)
+POST {{Auction.Api_HostAddress}}/auctions/{{phienId}}/bids
+Content-Type: application/json
+
+{
+  "soTien": 5200000,
+  "maYeuCau": "{{ma4}}"
+}
+
+### 14. Phiên không tồn tại (mong đợi 404)
+POST {{Auction.Api_HostAddress}}/auctions/00000000-0000-0000-0000-000000000000/bids
+Content-Type: application/json
+X-User-Id: {{nguoiMua1}}
+
+{
+  "soTien": 5200000,
+  "maYeuCau": "{{ma4}}"
+}
+
+### 15. Dữ liệu sai (mong đợi 400 kèm lỗi soTien và maYeuCau)
+POST {{Auction.Api_HostAddress}}/auctions/{{phienId}}/bids
+Content-Type: application/json
+X-User-Id: {{nguoiMua1}}
+
+{
+  "soTien": 0,
+  "maYeuCau": "00000000-0000-0000-0000-000000000000"
+}
+
+### 16. Lịch sử trả giá (mong đợi 2 lượt, lượt mới nhất đứng đầu)
+GET {{Auction.Api_HostAddress}}/auctions/{{phienId}}/bids
