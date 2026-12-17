@@ -1,0 +1,50 @@
+syntax = "proto3";
+
+option csharp_namespace = "Auction.Contracts.Bidding";
+
+package bidvalidation;
+
+// Dịch vụ kiểm tra tính hợp lệ của một lượt trả giá
+service BidValidator {
+  rpc ValidateBid (ValidateBidRequest) returns (ValidateBidReply);
+}
+
+enum AuctionStatus {
+  AUCTION_STATUS_UNSPECIFIED = 0;
+  AUCTION_STATUS_PENDING = 1;
+  AUCTION_STATUS_ACTIVE = 2;
+  AUCTION_STATUS_ENDED = 3;
+  AUCTION_STATUS_CANCELLED = 4;
+}
+
+enum BidRejectReason {
+  BID_REJECT_REASON_NONE = 0;
+  BID_REJECT_REASON_INVALID_REQUEST = 1;
+  BID_REJECT_REASON_SELF_BIDDING = 2;            // BR-02
+  BID_REJECT_REASON_AUCTION_NOT_ACTIVE = 3;      // BR-03
+  BID_REJECT_REASON_AUCTION_ENDED = 4;           // BR-08
+  BID_REJECT_REASON_BELOW_STARTING_PRICE = 5;    // BR-04
+  BID_REJECT_REASON_BELOW_MIN_INCREMENT = 6;     // BR-05
+}
+
+// Auction API gửi ảnh chụp trạng thái phiên cùng lượt trả giá
+message ValidateBidRequest {
+  string auction_id = 1;
+  string bidder_id = 2;
+  string creator_id = 3;
+  int64 amount = 4;                // VNĐ, số nguyên
+  int64 starting_price = 5;
+  int64 current_price = 6;
+  int64 min_increment = 7;
+  int32 bid_count = 8;             // số lượt trả giá hợp lệ đã có
+  AuctionStatus status = 9;
+  int64 start_time_unix_ms = 10;
+  int64 end_time_unix_ms = 11;
+}
+
+message ValidateBidReply {
+  bool is_valid = 1;
+  BidRejectReason reason = 2;
+  string message = 3;
+  int64 min_acceptable_amount = 4; // giá tối thiểu được chấp nhận lúc này
+}
