@@ -4,6 +4,8 @@ using Auction.Api.Endpoints;
 using Auction.Contracts.Bidding;
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
+using Auction.Api.Messaging;
+using Auction.Contracts.Messaging;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -51,6 +53,12 @@ builder.Services.AddGrpcClient<BidValidator.BidValidatorClient>(options =>
 {
     options.Address = new Uri(bidValidationUrl);
 });
+
+// Cấu hình RabbitMQ và bộ phát sự kiện
+builder.Services.Configure<RabbitMqOptions>(
+    builder.Configuration.GetSection(RabbitMqOptions.SectionName));
+
+builder.Services.AddSingleton<IEventPublisher, RabbitMqEventPublisher>();
 
 var app = builder.Build();
 
