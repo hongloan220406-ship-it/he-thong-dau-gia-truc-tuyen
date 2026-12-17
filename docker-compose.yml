@@ -1,5 +1,4 @@
-
-# Môi trường Docker dành riêng cho dự án đấu giá
+# Cấu hình Docker dành riêng cho dự án đấu giá
 
 name: he-thong-dau-gia
 
@@ -31,9 +30,36 @@ services:
     networks:
       - mang-dau-gia
 
+  # Message broker RabbitMQ (kèm giao diện quản lý ở cổng 15672)
+  rabbitmq:
+    image: rabbitmq:4-management
+    container_name: dau-gia-rabbitmq
+    restart: unless-stopped
+
+    environment:
+      RABBITMQ_DEFAULT_USER: ${RABBITMQ_USER:?Can cau hinh tai khoan RabbitMQ}
+      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_PASSWORD:?Can cau hinh mat khau RabbitMQ}
+
+    ports:
+      - "127.0.0.1:${RABBITMQ_PORT:-5672}:5672"
+      - "127.0.0.1:${RABBITMQ_MANAGEMENT_PORT:-15672}:15672"
+
+    volumes:
+      - du-lieu-rabbitmq:/var/lib/rabbitmq
+
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 15s
+      timeout: 10s
+      retries: 5
+
+    networks:
+      - mang-dau-gia
+
 # Lưu trữ dữ liệu lâu dài
 volumes:
   du-lieu-postgres:
+  du-lieu-rabbitmq:
 
 # Mạng nội bộ dành riêng cho dự án
 networks:
