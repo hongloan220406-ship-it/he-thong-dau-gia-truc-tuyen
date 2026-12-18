@@ -1,0 +1,117 @@
+﻿<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Thử Auction Realtime</title>
+    <script src="https://cdn.jsdelivr.net/npm/@microsoft/signalr@8/dist/browser/signalr.min.js"></script>
+    <style>
+        body {
+            font-family: sans-serif;
+            max-width: 720px;
+            margin: 2rem auto;
+            padding: 0 1rem;
+        }
+
+        input {
+            width: 24rem;
+            max-width: 100%;
+        }
+
+        #gia {
+            font-size: 2rem;
+            font-weight: bold;
+            margin: 1rem 0;
+        }
+
+        #nhatKy {
+            background: #f4f4f4;
+            color: #111;
+            padding: 1rem;
+            height: 280px;
+            overflow: auto;
+            white-space: pre-wrap;
+            font-family: monospace;
+        }
+    </style>
+</head>
+<body>
+    <h1>Thử Auction Realtime (SignalR)</h1>
+
+    <p>
+        <input id="phienId" placeholder="Dán id phiên đấu giá vào đây" />
+        <button id="nutTheoDoi">Theo dõi</button>
+        <button id="nutBoTheoDoi">Bỏ theo dõi</button>
+    </p>
+
+    <p>Trạng thái kết nối: <strong id="trangThai">đang kết nối...</strong></p>
+    <div id="gia">Giá hiện tại: chưa có</div>
+    <div id="nhatKy"></div>
+
+    <script>
+    const nhatKy = document.getElementById("nhatKy");
+    const ghi = (noiDung) => {
+      nhatKy.textContent += new Date().toLocaleTimeString("vi-VN") + "  " + noiDung + "\n";
+      nhatKy.scrollTop = nhatKy.scrollHeight;
+    };
+    const datTrangThai = (chu) => { document.getElementById("trangThai").textContent = chu; };
+    const dinhDangTien = (so) => Number(so).toLocaleString("vi-VN") + " VNĐ";
+
+    // Các phiên đang theo dõi, để tự theo dõi lại sau khi kết nối lại
+    const dangTheoDoi = new Set();
+
+    const ketNoi = new signalR.HubConnectionBuilder()
+      .withUrl("/hubs/auction")
+      .withAutomaticReconnect()
+      .build();
+
+    // Server gửi sự kiện BidAccepted xuống
+    ketNoi.on("BidAccepted", (e) => {
+      document.getElementById("gia").textContent =
+        "Giá hiện tại: " + dinhDangTien(e.currentPrice);
+      ghi(`${e.bidderName} trả giá ${dinhDangTien(e.amount)} (lượt ${e.bidCount})`);
+    });
+
+    ketNoi.onreconnecting(() => datTrangThai("mất kết nối, đang nối lại..."));
+
+    ketNoi.onreconnected(async () => {
+      datTrangThai("đã kết nối lại");
+      // Kết nối mới nên các nhóm cũ không còn, phải tham gia lại
+      for (const id of dangTheoDoi) {
+        await ketNoi.invoke("JoinAuction", id);
+      }
+      ghi("Đã theo dõi lại các phiên sau khi nối lại");
+    });
+
+    ketNoi.onclose(() => datTrangThai("đã đóng kết nối"));
+
+    document.getElementById("nutTheoDoi").onclick = async () => {
+      const id = document.getElementById("phienId").value.trim();
+      if (!id) return;
+      try {
+        await ketNoi.invoke("JoinAuction", id);
+        dangTheoDoi.add(id);
+        ghi("Đang theo dõi phiên " + id);
+      } catch (loi) {
+        ghi("Lỗi: " + loi);
+      }
+    };
+
+    document.getElementById("nutBoTheoDoi").onclick = async () => {
+      const id = document.getElementById("phienId").value.trim();
+      if (!id) return;
+      try {
+        await ketNoi.invoke("LeaveAuction", id);
+        dangTheoDoi.delete(id);
+        ghi("Đã thôi theo dõi phiên " + id);
+      } catch (loi) {
+        ghi("Lỗi: " + loi);
+      }
+    };
+
+    ketNoi.start()
+      .then(() => datTrangThai("đã kết nối"))
+      .catch((loi) => { datTrangThai("không kết nối được"); ghi("Lỗi: " + loi); });
+    </script>
+</body>
+</html>
