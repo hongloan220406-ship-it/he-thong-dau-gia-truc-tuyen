@@ -115,6 +115,26 @@ public class Worker(
                     break;
                 }
 
+            case RabbitTopology.RoutingAuctionClosed:
+                {
+                    var e = EventSerializer.Deserialize<AuctionClosedEvent>(ea.Body);
+
+                    string noiDung = e.WinnerId is null
+                        ? $"Phiên \"{e.ProductName}\" kết thúc, không có người thắng (không có lượt trả giá hợp lệ)"
+                        : $"Phiên \"{e.ProductName}\" kết thúc, người thắng {e.WinnerName} với giá {e.FinalPrice:N0} VNĐ ({e.BidCount} lượt trả giá, correlation {e.CorrelationId})";
+
+                    await GhiAsync(
+                        e.EventId,
+                        e.AuctionId,
+                        e.WinnerId,
+                        nameof(AuctionClosedEvent),
+                        noiDung,
+                        e.ClosedAt,
+                        ct);
+
+                    break;
+                }
+
             default:
                 logger.LogWarning(
                     "Chưa hỗ trợ sự kiện với routing key {RoutingKey}, bỏ qua",
