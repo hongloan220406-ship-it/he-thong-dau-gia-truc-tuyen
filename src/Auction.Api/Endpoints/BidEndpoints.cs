@@ -6,6 +6,9 @@ using Auction.Contracts.Bidding;
 using Grpc.Core;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using Auction.Api.Messaging;
+using Auction.Contracts.Events;
+using Auction.Contracts.Messaging;
 
 namespace Auction.Api.Endpoints;
 
@@ -29,6 +32,7 @@ public static class BidEndpoints
         [FromHeader(Name = "X-User-Id")] Guid? nguoiDungId,
         AuctionDbContext db,
         BidValidator.BidValidatorClient validator,
+        IEventPublisher publisher,
         TimeProvider timeProvider,
         ILogger<Program> logger,
         CancellationToken ct)
@@ -50,10 +54,13 @@ public static class BidEndpoints
             return Results.ValidationProblem(loi);
         }
 
-        bool nguoiDungHopLe = await db.NguoiDungs.AnyAsync(
-            x => x.Id == nguoiTraGiaId && x.HoatDong, ct);
+        var tenNguoiTraGia = await db.NguoiDungs
+            .AsNoTracking()
+            .Where(x => x.Id == nguoiTraGiaId && x.HoatDong)
+            .Select(x => x.HoTen)
+            .FirstOrDefaultAsync(ct);
 
-        if (!nguoiDungHopLe)
+        if (tenNguoiTraGia is null)
         {
             return Results.Problem(
                 title: "Chưa đăng nhập",
@@ -175,7 +182,33 @@ public static class BidEndpoints
             "Đã ghi nhận lượt trả giá {BidId}: phiên {AuctionId}, người dùng {UserId}, số tiền {Amount}",
             luot.Id, phien.Id, nguoiTraGiaId, luot.SoTien);
 
-        // Tuần 2: phát sự kiện BidAccepted qua RabbitMQ tại đây, SAU khi commit thành công.
+        // Phát sự kiện SAU khi commit thành công.
+        // Lỗi RabbitMQ không được làm hỏng lượt trả giá đã ghi nhận.
+        try
+        {
+            await publisher.PublishAsync(
+                RabbitTopology.RoutingBidAccepted,
+                new BidAcceptedEvent(
+                    EventId: Guid.NewGuid(),
+                    CorrelationId: Guid.NewGuid(),
+                    OccurredAt: timeProvider.GetUtcNow(),
+                    AuctionId: phien.Id,
+                    BidId: luot.Id,
+                    BidderId: nguoiTraGiaId,
+                    BidderName: tenNguoiTraGia,
+                    Amount: luot.SoTien,
+                    CurrentPrice: phien.GiaHienTai,
+                    BidCount: phien.SoLuotTraGia,
+                    BidTime: luot.ThoiGianTraGia),
+                ct);
+        }
+        catch (Exception ex)
+        {
+            logger.LogError(
+                ex,
+                "Không phát được sự kiện BidAccepted cho lượt trả giá {BidId}",
+                luot.Id);
+        }
 
         return Results.Created($"/auctions/{id}/bids", TaoKetQua(luot, phien));
     }

@@ -20,7 +20,7 @@ public static class AuctionEndpoints
         nhom.MapPost("/", TaoPhien);
         nhom.MapGet("/", LayDanhSach);
         nhom.MapGet("/{id:guid}", LayChiTiet);
-
+        nhom.MapGet("/{id:guid}/result", LayKetQua);
         return app;
     }
 
@@ -129,6 +129,55 @@ public static class AuctionEndpoints
         }
 
         return Results.Ok(phien.ToResponse());
+    }
+
+    // GET /auctions/{id}/result
+    private static async Task<IResult> LayKetQua(
+        Guid id,
+        AuctionDbContext db,
+        CancellationToken ct)
+    {
+        var phien = await db.PhienDauGias
+            .AsNoTracking()
+            .FirstOrDefaultAsync(x => x.Id == id, ct);
+
+        if (phien is null)
+        {
+            return Results.NotFound(new
+            {
+                thongBao = "Không tìm thấy phiên đấu giá."
+            });
+        }
+
+        if (phien.TrangThai != TrangThaiDauGia.DaKetThuc)
+        {
+            return Results.Problem(
+                title: "Phiên chưa kết thúc",
+                detail: "Kết quả chỉ có sau khi phiên kết thúc.",
+                statusCode: StatusCodes.Status409Conflict);
+        }
+
+        string? tenNguoiThang = null;
+
+        if (phien.NguoiThangId is Guid nguoiThangId)
+        {
+            tenNguoiThang = await db.NguoiDungs
+                .AsNoTracking()
+                .Where(x => x.Id == nguoiThangId)
+                .Select(x => x.HoTen)
+                .FirstOrDefaultAsync(ct);
+        }
+
+        return Results.Ok(new KetQuaDauGiaResponse(
+            phien.Id,
+            phien.TenSanPham,
+            phien.TrangThai,
+            phien.NguoiThangId is not null,
+            phien.NguoiThangId,
+            tenNguoiThang,
+            phien.GiaHienTai,
+            phien.SoLuotTraGia,
+            phien.ThoiGianKetThuc));
     }
 
     // Kiểm tra dữ liệu đầu vào, trả về danh sách lỗi theo từng trường

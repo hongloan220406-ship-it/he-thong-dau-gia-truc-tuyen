@@ -6,6 +6,7 @@ using Microsoft.EntityFrameworkCore;
 using Npgsql;
 using Auction.Api.Messaging;
 using Auction.Contracts.Messaging;
+using Auction.Api.Services;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -59,6 +60,8 @@ builder.Services.Configure<RabbitMqOptions>(
     builder.Configuration.GetSection(RabbitMqOptions.SectionName));
 
 builder.Services.AddSingleton<IEventPublisher, RabbitMqEventPublisher>();
+
+builder.Services.AddHostedService<AuctionLifecycleService>();
 
 var app = builder.Build();
 
