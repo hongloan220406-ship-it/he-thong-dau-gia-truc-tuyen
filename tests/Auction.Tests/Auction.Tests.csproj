@@ -20,6 +20,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\src\Auction.Contracts\Auction.Contracts.csproj" />
+    <ProjectReference Include="..\..\src\BidValidation.Service\BidValidation.Service.csproj" />
   </ItemGroup>
 
 </Project>
