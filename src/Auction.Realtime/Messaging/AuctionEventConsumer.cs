@@ -113,6 +113,21 @@ public class AuctionEventConsumer(
                     break;
                 }
 
+            case RabbitTopology.RoutingAuctionClosed:
+                {
+                    var e = EventSerializer.Deserialize<AuctionClosedEvent>(ea.Body);
+
+                    await hubContext.Clients
+                        .Group(AuctionHub.TenNhom(e.AuctionId))
+                        .SendAsync(AuctionHub.SuKienAuctionClosed, e, ct);
+
+                    logger.LogInformation(
+                        "Đã báo phiên {AuctionId} kết thúc tới nhóm theo dõi (người thắng: {WinnerName})",
+                        e.AuctionId, e.WinnerName ?? "không có");
+
+                    break;
+                }
+
             default:
                 logger.LogWarning(
                     "Chưa hỗ trợ sự kiện với routing key {RoutingKey}, bỏ qua",
